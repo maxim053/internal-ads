@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "BaseWork — Сравнение карточек WB",
+  "version": "0.2.0",
+  "description": "Перехват выгрузок WB «Сравнение карточек» и мгновенная отправка в BaseWork + наборы артикулов.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://seller.wildberries.ru/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BaseWork — Сравнение карточек"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://seller.wildberries.ru/*"
+      ],
+      "js": [
+        "page-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://seller.wildberries.ru/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

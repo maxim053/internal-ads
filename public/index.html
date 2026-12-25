@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Сравнение карточек WB — BaseWork</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <script id="bwConfig" type="application/json">__CONFIG__</script>
+  <div id="dropOverlay" class="drop-overlay" hidden>Отпустите CSV или XLSX выгрузку WB «Сравнение карточек»</div>
+
+  <dialog id="photoModal" class="bw-dialog">
+    <div class="dialog-head">
+      <strong id="photoModalTitle">Фото</strong>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="bw-btn" id="photoPrev" title="Предыдущее фото">←</button>
+        <button type="button" class="bw-btn" id="photoNext" title="Следующее фото">→</button>
+        <button type="button" class="bw-btn" id="photoClose">Закрыть</button>
+      </div>
+    </div>
+    <img id="photoModalImg" class="dialog-img" alt="" />
+  </dialog>
+
+  <main id="appRoot">
+    <header class="page-head">
+      <div class="page-heading">
+        <h1 id="mainTitle">Сравнение карточек WB</h1>
+        <p id="mainSub">Загрузите CSV или XLSX выгрузку WB, чтобы сохранить отчёт в PostgreSQL и отслеживать динамику.</p>
+      </div>
+
+      <div class="head-actions">
+        <nav class="section-nav" aria-label="Разделы отчёта">
+          <button type="button" class="bw-btn" data-tab="compare" aria-pressed="true">Сравнение</button>
+          <button type="button" class="bw-btn" data-tab="review" aria-pressed="false">Разбор</button>
+          <button type="button" class="bw-btn" data-tab="daily" aria-pressed="false">По дням <span class="count-pill" id="dCount">0</span></button>
+          <button type="button" class="bw-btn" data-tab="queries" aria-pressed="false">Запросы <span class="count-pill" id="qCount">0</span></button>
+          <button type="button" class="bw-btn" data-tab="photos" aria-pressed="false">Фотоворонка <span class="count-pill" id="pCount">0</span></button>
+          <button type="button" class="bw-btn" data-tab="specs" aria-pressed="false">Характеристики <span class="count-pill" id="sCount">0</span></button>
+          <button type="button" class="bw-btn" data-tab="warehouses" aria-pressed="false">Склады <span class="count-pill" id="wCount">0</span></button>
+          <button type="button" class="bw-btn" data-tab="guide" aria-pressed="false">Инструкция</button>
+        </nav>
+
+        <input type="file" id="reportFileInput" accept=".csv,.xlsx,.zip,text/csv,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+        <button type="button" class="bw-btn primary" id="uploadBtn" title="Загрузить CSV, XLSX или ZIP отчёт WB и сохранить в базу">Загрузить CSV/XLSX/ZIP</button>
+
+        <div class="theme-toggle" id="themeBox" role="group" aria-label="Тема">
+          <button type="button" id="themeLight" aria-pressed="true" title="Светлая тема">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button type="button" id="themeDark" aria-pressed="false" title="Тёмная тема">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="bw-surface products-bar" id="productsBarWrap" aria-label="Наши товары" hidden>
+      <span class="history-label">Наши товары:</span>
+      <div class="products-strip" id="productsBar"></div>
+      <div class="our-brands-box" id="ourBrandsBox"></div>
+    </section>
+
+    <section class="bw-surface history-bar" aria-label="Сохранённые отчёты">
+      <div class="history-bar-group">
+        <span class="history-label" id="reportSelectLabel">Выгрузки товара:</span>
+        <select class="bw-input bw-select-grow" id="reportSelect" aria-label="Сохранённый отчёт"></select>
+        <button type="button" class="bw-btn sm" id="refreshCardsBtn" title="Подтянуть актуальные фото и характеристики с WB CDN">Обновить WB</button>
+        <button type="button" class="bw-btn sm" id="savePresetBtn" title="Сохранить выбранный наш артикул и видимых конкурентов в наборы BaseWork и Chrome-расширения">Сохранить набор</button>
+        <select class="bw-input" id="presetSelect" aria-label="Сохранённые наборы" style="max-width:220px;" hidden></select>
+        <button type="button" class="bw-btn sm danger" id="deleteReportBtn" title="Удалить текущий сохранённый отчёт из PostgreSQL">Удалить</button>
+      </div>
+      <span class="legend" id="historyMeta"></span>
+    </section>
+
+    <div class="status-msg" id="statusMsg" hidden></div>
+
+    <div id="emptyReportState" class="bw-surface bw-state" hidden>
+      <h2>Сохранённых отчётов пока нет</h2>
+      <p>Нажмите «Загрузить CSV/XLSX/ZIP», перетащите файл выгрузки Wildberries «Сравнение карточек» прямо в окно или настройте расширение Chrome для автоматической отправки выгрузок из ЛК WB.</p>
+      <div class="guide-actions" style="margin-top:12px;">
+        <button type="button" class="bw-btn primary" id="emptyUploadBtn">Загрузить файл выгрузки</button>
+        <button type="button" class="bw-btn" id="emptyOpenGuideBtn">Инструкция и скачать расширение Chrome</button>
+      </div>
+    </div>
+
+    <div id="workspaceContent" hidden>
+      <div class="chips-bar" id="articleChips"></div>
+
+      <section id="tab-compare">
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="bw-surface">
+          <div class="panel-head">
+            <div>
+              <h2>Сравнение за период</h2>
+              <div class="legend">
+                <span>🥇🥈🥉 места среди видимых</span>
+                <span><i class="dot-best"></i>лучший</span>
+                <span><i class="dot-worst"></i>худший</span>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <div class="seg" id="modeSeg">
+                <button type="button" data-mode="values" class="active">Значения</button>
+                <button type="button" data-mode="diff">Разница с нашим</button>
+                <button type="button" data-mode="prev">К пред. периоду</button>
+                <button type="button" data-mode="baseline">К прошлому отчёту</button>
+              </div>
+              <select class="bw-input" id="baselineSelect" aria-label="Базовый отчёт для сравнения" hidden></select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="compareTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-review" hidden>
+        <div id="reviewContainer"></div>
+      </section>
+
+      <section id="tab-daily" hidden>
+        <div class="bw-surface" id="dailyContainer"></div>
+      </section>
+
+      <section id="tab-queries" hidden>
+        <div class="bw-surface">
+          <div class="controls">
+            <input class="bw-input" type="text" id="qSearch" placeholder="Поиск по запросу..." style="min-width:220px;" />
+            <label class="bw-check">
+              <input type="checkbox" id="qMissedOnly" /> Только где конкурент продаёт, а мы нет
+            </label>
+            <select class="bw-input" id="qArtFilter"><option value="">Все видимые артикулы</option></select>
+          </div>
+          <div class="table-wrap">
+            <table id="queriesTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-photos" hidden>
+        <div class="kpi-grid kpi-grid-auto" id="photosKpiGrid"></div>
+        <div class="bw-surface">
+          <div class="panel-head">
+            <div>
+              <h2>Фотоворонка по слотам</h2>
+              <div class="legend"><span>Клик по фото открывает крупный просмотр</span></div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="photo-table" id="photosTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-specs" hidden>
+        <div class="kpi-grid kpi-grid-auto" id="specsKpiGrid"></div>
+        <div class="bw-surface">
+          <div class="controls">
+            <input class="bw-input" type="text" id="sSearch" placeholder="Поиск по характеристике..." style="min-width:220px;" />
+            <label class="bw-check">
+              <input type="checkbox" id="sGapsOnly" /> Не заполнено у нас, но есть у конкурентов
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="spec-table" id="specsTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-warehouses" hidden>
+        <div class="kpi-grid kpi-grid-auto" id="whKpiGrid"></div>
+        <div class="bw-surface">
+          <div class="controls">
+            <select class="bw-input" id="wArtFilter"><option value="">Все видимые артикулы</option></select>
+            <label class="bw-check">
+              <input type="checkbox" id="wRiskOnly" /> Только критичный запас (≤ 7 дн.)
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table id="warehousesTable"></table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="tab-guide" class="guide-stack" hidden aria-label="Инструкция к приложению и расширению">
+      <div class="bw-surface guide-hero">
+        <div class="guide-hero-main">
+          <div class="guide-title-row">
+            <h2>Расширение Chrome «BaseWork — Сравнение карточек WB»</h2>
+            <span class="rev-badge" id="guideExtVersion">v0.2.0</span>
+          </div>
+          <p class="guide-lead">
+            Перехватывает скачанные в ЛК Wildberries выгрузки «Сравнение карточек» (<code class="guide-code">.xlsx</code>, <code class="guide-code">.csv</code>, <code class="guide-code">.zip</code>), автоматически определяет нашу карточку по юрлицу кабинета, отправляет отчёт в BaseWork и позволяет копировать сохранённые наборы артикулов в один клик.
+          </p>
+          <div class="guide-actions">
+            <a class="bw-btn primary" id="guideExtDownloadBtn" href="/downloads/basework-wb-compare-extension.zip" download="basework-wb-compare-extension.zip">Скачать расширение (.zip)</a>
+            <button type="button" class="bw-btn" id="guideCopyOriginBtn">Скопировать URL сервера</button>
+            <button type="button" class="bw-btn" id="guideCopyChromeExtBtn">Скопировать chrome://extensions</button>
+          </div>
+        </div>
+        <div class="guide-meta-box">
+          <div class="guide-meta-row">
+            <span class="history-label">URL сервера BaseWork:</span>
+            <code class="guide-code" id="guideServerOrigin">http://127.0.0.1:8000</code>
+          </div>
+          <div class="guide-meta-note">В архив, скачанный по кнопке выше, этот адрес подставляется автоматически.</div>
+          <div class="guide-meta-row" style="margin-top:8px;">
+            <span class="history-label">Токен приёма (X-Ingest-Token):</span>
+            <span id="guideTokenHint" class="muted">Не требуется на локальном стенде — поле можно оставить пустым.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bw-surface guide-card">
+        <div class="panel-head">
+          <div>
+            <h2>1. Установка и использование расширения Chrome</h2>
+            <div class="legend"><span>Поддерживаются Google Chrome, Яндекс Браузер и Microsoft Edge (Chromium)</span></div>
+          </div>
+        </div>
+        <div class="guide-body">
+          <div class="guide-grid-2">
+            <div class="guide-subcard">
+              <h3>Установка из архива (.zip)</h3>
+              <ol class="guide-steps">
+                <li>Нажмите <b>«Скачать расширение (.zip)»</b> и сохраните файл <code class="guide-code">basework-wb-compare-extension.zip</code>.</li>
+                <li><b>Распакуйте архив</b> в постоянную папку на компьютере (в Windows: ПКМ → «Извлечь все…»). Эту папку нельзя удалять после установки — в ней должен лежать файл <code class="guide-code">manifest.json</code>.</li>
+                <li>Откройте в браузере страницу <code class="guide-code">chrome://extensions</code> (вставьте адрес в строку браузера).</li>
+                <li>В правом верхнем углу включите переключатель <b>«Режим разработчика»</b>.</li>
+                <li>Нажмите <b>«Загрузить распакованное расширение»</b> и выберите распакованную папку с <code class="guide-code">manifest.json</code>.</li>
+                <li>Закрепите иконку расширения (значок пазла → булавка), откройте её и нажмите <b>«Сохранить и проверить»</b> — статус должен стать зелёным <b>«Подключено»</b>.</li>
+              </ol>
+            </div>
+            <div class="guide-subcard">
+              <h3>Работа в popup и в ЛК Wildberries</h3>
+              <ul class="guide-list">
+                <li><b>Popup расширения:</b> настройка URL сервера и токена приёма <code class="guide-code">X-Ingest-Token</code>, ссылка на последний отправленный отчёт, список наборов артикулов с кнопкой <b>«Копировать»</b> и зона быстрой отправки файла (<code class="guide-code">.xlsx</code> / <code class="guide-code">.csv</code> / <code class="guide-code">.zip</code>).</li>
+                <li><b>Плавающий виджет в <code class="guide-code">seller.wildberries.ru</code>:</b> на страницах аналитики и сравнения карточек раскрывается автоматически; на остальных страницах ЛК свёрнут в кнопку <b>«BaseWork · Сравнение»</b>.</li>
+                <li><b>Автоотправка:</b> при включённой галочке <b>«Автоотправка скачанного Excel в BaseWork»</b> скачанная в ЛК WB выгрузка сразу уходит на сервер, а в виджете появляется кнопка <b>«Открыть отчёт #… в BaseWork ↗»</b>.</li>
+                <li><b>Определение нашего SKU:</b> расширение считывает название ИП/ООО из шапки ЛК WB, чтобы наш артикул в отчёте определялся автоматически.</li>
+                <li><b>Ручная отправка:</b> если автоперехват выключен или файл уже скачан на ПК, используйте кнопку <b>«Отправить файл вручную»</b> в виджете или popup.</li>
+              </ul>
+            </div>
+          </div>
+
+          <details class="guide-details">
+            <summary>Обновление расширения и решение частых проблем</summary>
+            <ul class="guide-list" style="margin-top:10px;">
+              <li><b>Как обновить расширение:</b> скачайте свежий <code class="guide-code">.zip</code>, распакуйте с заменой в ту же папку и нажмите кнопку обновления (круглая стрелка) на карточке расширения в <code class="guide-code">chrome://extensions</code>.</li>
+              <li><b>Статус «Нет связи»:</b> проверьте URL сервера (без хвоста <code class="guide-code">/overview</code> или <code class="guide-code">/guide</code>) и доступность самого сервиса BaseWork.</li>
+              <li><b>Ошибка 401 «Неверный токен приёма»:</b> сервер требует актуальный <code class="guide-code">X-Ingest-Token</code> — уточните его у администратора, вставьте в popup и нажмите «Сохранить и проверить».</li>
+              <li><b>Выгрузка не перехватилась автоматически:</b> проверьте галочку автоотправки в виджете, обновите вкладку <code class="guide-code">seller.wildberries.ru</code> (F5) после установки расширения или загрузите файл вручную.</li>
+              <li><b>Ограничение файла:</b> размер до 25 МБ; поддерживаются выгрузки WB «Сравнение карточек» в форматах <code class="guide-code">.xlsx</code>, <code class="guide-code">.csv</code> и <code class="guide-code">.zip</code>.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="bw-surface guide-card">
+        <div class="panel-head">
+          <div>
+            <h2>2. Быстрый старт и рабочий цикл в приложении</h2>
+            <div class="legend"><span>Рекомендуемый регламент: Точка А → правки → контроль через 3 и 7 полных дней (Точка Б)</span></div>
+          </div>
+        </div>
+        <div class="guide-body">
+          <div class="guide-grid-2">
+            <div class="guide-subcard">
+              <h3>Базовый сценарий работы</h3>
+              <ol class="guide-steps">
+                <li><b>Загрузите выгрузку WB «Сравнение карточек»:</b> через расширение Chrome, кнопкой <b>«Загрузить CSV/XLSX/ZIP»</b> в шапке или перетаскиванием файла в окно. Повторная загрузка идентичного файла обновляет существующую запись без дубля.</li>
+                <li><b>Проверьте наш артикул:</b> он всегда закреплён первым слева с меткой <b>НАШ</b>. Если нужно сменить его вручную — нажмите <b>☆</b> на чипе карточки; для автоопределения добавьте бренд или ИП кнопкой <b>«+ Бренд / ИП»</b>.</li>
+                <li><b>Настройте группу конкурентов:</b> кликайте по чипам артикулов, чтобы временно скрывать или возвращать конкурентов — таблица, медали, среднее конкурентов и «Разбор» пересчитываются сразу.</li>
+                <li><b>Сохраните набор:</b> кнопка <b>«Сохранить набор»</b> закрепляет наш артикул и видимых конкурентов в списке «Наборы», в расширении Chrome и в ежедневных автоснимках.</li>
+                <li><b>Повторяйте замеры:</b> через 3 полных дня после правок проведите предварительный контроль, через 7 полных дней загрузите Точку Б тем же составом конкурентов и сравните в режиме <b>А → Б</b>.</li>
+              </ol>
+            </div>
+            <div class="guide-subcard">
+              <h3>Верхние панели и кнопки управления</h3>
+              <ul class="guide-list">
+                <li><b>Наши товары:</b> переключение между нашими SKU с числом выгрузок и дельтой заказов; кнопка <b>«Все отчёты»</b> снимает фильтр по товару.</li>
+                <li><b>Наши бренды / ИП:</b> список брендов и фамилий ИП для автоматического распознавания наших карточек (при добавлении пересчитываются и старые отчёты).</li>
+                <li><b>Выгрузки товара:</b> переключение между сохранёнными выгрузками выбранного SKU в PostgreSQL.</li>
+                <li><b>Обновить WB:</b> принудительно догружает с WB CDN актуальные фото, видео, заголовки, описания и характеристики всех карточек отчёта (нужно для полной SEO-сверки и фотоворонки).</li>
+                <li><b>Наборы / Удалить:</b> применение сохранённого набора к текущему отчёту и удаление ошибочно загруженного отчёта из базы.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bw-surface guide-card">
+        <div class="panel-head">
+          <div>
+            <h2>3. Разделы приложения</h2>
+            <div class="legend"><span>Назначение всех 7 рабочих вкладок</span></div>
+          </div>
+        </div>
+        <div class="guide-body">
+          <div class="guide-tabs-grid">
+            <article class="guide-tab-item">
+              <h3>Сравнение</h3>
+              <p>KPI-карточки (медали 🥇🥈🥉, лидерство, отставания, риски и пробелы) и сводная таблица по блокам: <i>Контент и карточка</i>, <i>Цена</i>, <i>Воронка</i>, <i>Логистика</i> и <i>Среднее конкурентов</i>.</p>
+              <p class="muted">4 режима: <b>Значения</b>, <b>Разница с нашим</b>, <b>К пред. периоду</b> (из файла WB) и <b>К прошлому отчёту</b> (к выбранной ранее выгрузке).</p>
+            </article>
+            <article class="guide-tab-item">
+              <h3>Разбор</h3>
+              <p>Автоматический разбор карточки по регламенту: режимы <b>Авто / Точка А / А → Б</b>, выбор эталона (среднее или конкретный конкурент), профили <b>Контент / SEO / РК</b> и <b>Все рычаги (+ цена и склады)</b>.</p>
+              <p class="muted">Заполняйте <b>«Контекст и правки»</b> (ответственный, дата, плановый ДРР, внесённые правки — можно подставить из автоснимков) и прикрепляйте <b>Статистику РК</b> (CSV/XLSX/ZIP или WB API). Ниже — 7 регламентных выводов, таблица SEO-сверки запросов (<b>Потери CR</b> / <b>Запросы конкурентов</b>, фильтры П1, «Нет в SEO», ручное скрытие) и кнопки <b>«Скопировать разбор»</b> / <b>«Скопировать П1»</b>.</p>
+            </article>
+            <article class="guide-tab-item">
+              <h3>По дням</h3>
+              <p>Два режима динамики с графиком и таблицей:</p>
+              <p class="muted"><b>По выгрузкам ЛК</b> — тренд по загруженным отчётам (заказы, переходы, CTR, позиция, цена, фото, отзывы, остатки) с переходом к отчёту по клику. <b>Ежедневный автоснимок</b> — фиксация смены обложки, длины описания и характеристик с <code class="guide-code">wbbasket.ru</code> + дневная воронка из <code class="guide-code">wbToPostgre</code> (кнопка <b>«Снять снимок за сегодня»</b>).</p>
+            </article>
+            <article class="guide-tab-item">
+              <h3>Запросы</h3>
+              <p>Полная таблица поисковых запросов из выгрузки WB с сортировкой по частотности, позиции, переходам, корзинам, заказам и CR в заказ.</p>
+              <p class="muted">Доступны поиск по фразе, фильтр по артикулу и чекбокс <b>«Только где конкурент продаёт, а мы нет»</b>.</p>
+            </article>
+            <article class="guide-tab-item">
+              <h3>Фотоворонка</h3>
+              <p>Сводка по количеству фото, наличию видеообложки и длине описания, а ниже — покадровое сравнение всех видимых карточек по слотам (1 · Главная, Слот 2, …).</p>
+              <p class="muted">Клик по фото открывает крупный просмотр; листать слайды можно кнопками или клавишами <b>←</b> / <b>→</b>.</p>
+            </article>
+            <article class="guide-tab-item">
+              <h3>Характеристики</h3>
+              <p>Сравнение всех заполненных характеристик карточек WB в группе и счётчик пробелов нашего артикула.</p>
+              <p class="muted">Поиск по названию и фильтр <b>«Не заполнено у нас, но есть у конкурентов»</b> подсвечивают недостающие поля красным.</p>
+            </article>
+            <article class="guide-tab-item">
+              <h3>Склады</h3>
+              <p>Остатки на складах WB и своём складе, средние заказы в день и расчётный запас в днях по каждому региону и складу.</p>
+              <p class="muted">Сортировка по колонкам и фильтр <b>«Только критичный запас (≤ 7 дн.)»</b> помогают заранее заметить риск обнуления.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/assets/embed-bridge.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

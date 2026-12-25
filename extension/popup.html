@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BaseWork — Сравнение карточек WB</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="pop-head">
+    <strong>BaseWork · Сравнение WB</strong>
+    <span class="pop-badge" id="healthBadge">Проверка…</span>
+  </header>
+
+  <main class="pop-body">
+    <section class="pop-card">
+      <label class="pop-label">
+        <span>URL сервера BaseWork</span>
+        <input type="url" id="serverUrlInput" placeholder="http://127.0.0.1:8000" />
+      </label>
+      <label class="pop-label">
+        <span>Токен приёма (необязательно)</span>
+        <input type="password" id="ingestTokenInput" placeholder="X-Ingest-Token" />
+      </label>
+      <div class="pop-row">
+        <button type="button" class="pop-btn primary" id="saveCheckBtn">Сохранить и проверить</button>
+      </div>
+      <div class="pop-status" id="popStatus" hidden></div>
+    </section>
+
+    <section class="pop-card" id="lastReportCard" hidden>
+      <div class="pop-sub">Последний отправленный отчёт</div>
+      <a class="pop-btn primary" id="lastReportLink" href="#" target="_blank" rel="noopener noreferrer">Открыть отчёт ↗</a>
+    </section>
+
+    <section class="pop-card">
+      <div class="pop-row-between">
+        <span class="pop-sub">Наборы артикулов</span>
+        <button type="button" class="pop-btn sm" id="refreshPresetsBtn">Обновить</button>
+      </div>
+      <div id="presetsList" class="pop-list"></div>
+    </section>
+
+    <section class="pop-card">
+      <div class="pop-sub">Быстрая отправка файла</div>
+      <input type="file" id="popupFileInput" accept=".xlsx,.csv,.zip" hidden />
+      <button type="button" class="pop-btn" id="popupDropZone" style="width:100%;">Выбрать или перетащить .xlsx / .csv / .zip</button>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

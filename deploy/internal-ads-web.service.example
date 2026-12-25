@@ -1,0 +1,22 @@
+# Шаблон systemd-юнита для продакшн-запуска (значения путей, адресов и секретов задаются при выкладке).
+[Unit]
+Description=BaseWork WB Card Comparison Service (internal-ads)
+After=network-online.target
+
+[Service]
+User=internal-ads
+Group=internal-ads
+WorkingDirectory=/opt/basework-internal-ads
+EnvironmentFile=/etc/basework-internal-ads/app.env
+Environment=PYTHONUNBUFFERED=1
+Environment=TZ=Europe/Moscow
+ExecStart=/opt/basework-internal-ads/.venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

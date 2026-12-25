@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:15.19-bookworm
+    restart: unless-stopped
+    network_mode: bridge
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-basework}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-basework}
+      POSTGRES_DB: ${POSTGRES_DB:-wb_compare}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - wb_compare_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  web:
+    build: .
+    restart: unless-stopped
+    network_mode: bridge
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-basework}:${POSTGRES_PASSWORD:-basework}@host.docker.internal:${POSTGRES_PORT:-5435}/${POSTGRES_DB:-wb_compare}
+      APP_VERSION: ${APP_VERSION:-0.2.0}
+      SEED_SAMPLE_ON_EMPTY: ${SEED_SAMPLE_ON_EMPTY:-0}
+      INGEST_API_TOKEN: ${INGEST_API_TOKEN:-}
+      WB_API_BASE_URL: ${WB_API_BASE_URL:-}
+      WB_API_TOKEN: ${WB_API_TOKEN:-}
+      DAILY_SYNC_INTERVAL_MINUTES: ${DAILY_SYNC_INTERVAL_MINUTES:-0}
+      OUR_BRANDS: ${OUR_BRANDS:-DEMO_BRAND}
+      OUR_SELLERS: ${OUR_SELLERS:-}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  wb_compare_pgdata:

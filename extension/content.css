@@ -1,0 +1,149 @@
+/* Стили виджета BaseWork на страницах ЛК seller.wildberries.ru */
+#bw-ext-root {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2147483000;
+  font-family: 'Golos Text', 'Segoe UI', Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #1d252b;
+}
+
+.bw-ext-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid #09608f;
+  border-radius: 6px;
+  background: #09608f;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+}
+
+.bw-ext-panel {
+  width: 332px;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #cdd4d6;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+.bw-ext-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid #cdd4d6;
+  background: #f3f4f3;
+}
+
+.bw-ext-head strong {
+  font-size: 13px;
+  color: #1d252b;
+}
+
+.bw-ext-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bw-ext-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bw-ext-toggle input {
+  accent-color: #09608f;
+}
+
+.bw-ext-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #cdd4d6;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #1d252b;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.bw-ext-btn:hover {
+  background: #e9ecec;
+}
+
+.bw-ext-btn.primary {
+  background: #09608f;
+  border-color: #09608f;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.bw-ext-status {
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: #f3f4f3;
+  border: 1px solid #cdd4d6;
+  font-size: 12px;
+  color: #505e67;
+}
+
+.bw-ext-status.ok {
+  background: #d1e9f5;
+  border-color: #09608f;
+  color: #1d252b;
+}
+
+.bw-ext-status.err {
+  border-color: #c9372c;
+  color: #c9372c;
+}
+
+.bw-ext-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bw-ext-preset {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid #cdd4d6;
+  border-radius: 5px;
+  background: #ffffff;
+}
+
+.bw-ext-preset-meta {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.bw-ext-preset-meta div {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bw-ext-preset-meta small {
+  color: #505e67;
+  display: block;
+}
